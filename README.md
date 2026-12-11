@@ -1,20 +1,18 @@
 # Zoho Exporter (Desk & Projects)
 
-Fast, API-driven Microsoft Edge (Manifest V3) extension for exporting **Zoho Desk tickets** and **Zoho Projects tasks** to clean **Markdown (`.md`)** and **Word (`.docx`)** files—with inline image support, dynamic product/theme styling, and automatic incremental updates.
+| Zoho Desk (Light) | Zoho Projects (Dark — Incremental Update) |
+| :---: | :---: |
+| ![Zoho Desk Export Modal](docs/modal-desk-light.png) | ![Zoho Projects Export Modal](docs/modal-projects-dark.png) |
+
+Fast, API-driven Microsoft Edge (Manifest V3) extension for exporting **Zoho Desk tickets** and **Zoho Projects tasks** to clean **Markdown (`.md`)** and **Word (`.docx`)** files—zero build step, zero external dependencies.
 
 ## Features
 
-- **Zoho Desk Tickets:**
-  - Uses Zoho Desk's same-origin REST v1 API (`CONCURRENCY = 50`) for rapid exports even on 100+ conversation tickets.
-  - Strips quoted email history, email signatures, Outlook/Exclaimer contact cards, confidentiality disclaimers, social icons, marketing banners, and repeated signature logos—keeping only useful text and inline MIME screenshots.
-- **Zoho Projects Tasks:**
-  - Uses Zoho Projects' same-origin REST v3 API to export task metadata, description, comments (sorted chronologically), inline images, normalized `@mentions`, and clickable WorkDrive/file attachment links.
-  - Names exports using the task prefix: `<prefix>-<Task Name>` (e.g. `IS3-T7-Modify New Opportunity Name`).
-- **Multi-format export:** Export to Markdown (`.md`), Word (`.docx`), or both at once.
-- **Inline images:** Saves `.md` inside `<id>-<Title>/` with an `images/` subfolder linked via `./images/image-XX.ext`, and embeds images directly inside `.docx`. Validates real image magic bytes and deduplicates identical images.
-- **Automatic incremental updates:** Choose any local or OneDrive folder (remembered separately per Zoho origin). If an export for the same ticket or task already exists in that folder, it automatically reuses unchanged threads/comments and images and prunes stale image files.
-- **Native dynamic UI:** Automatically adapts to Zoho Desk (`--zdt_*` tokens, `zd_v2-button-*`) and Zoho Projects (`zsNightMode`, `zps-*-button`) in both light and dark modes, with a live output file-tree preview.
-- **Zero build step:** Pure JavaScript with no dependencies—clone and load unpacked directly in Edge.
+- **Fast REST API export:** Fetches Zoho Desk tickets (`CONCURRENCY = 50`) and Zoho Projects tasks + comments directly via same-origin APIs instead of slow DOM scraping.
+- **Clean output only:** Strips quoted email history, signatures, disclaimers, social icons, banners, and repeated logos on Desk; exports task metadata, description, chronological comments, `@mentions`, and clickable attachment links on Projects.
+- **Markdown & Word (`.docx`):** Export either or both formats with optional inline images (linked under `./images/` for `.md`, embedded inside `.docx`, validated and deduplicated).
+- **Automatic incremental updates:** Remembers your save folder per Zoho origin, reuses unchanged threads/comments and images when an existing export is detected, and prunes stale image files.
+- **Native adaptive UI:** Automatically matches Zoho Desk and Zoho Projects styling in both light and dark modes, with a live file-tree preview.
 
 ## Install & Run in Microsoft Edge
 
@@ -53,6 +51,7 @@ zoho-exporter/
 ├── manifest.json
 ├── background.js               # URL guard, dynamic injection fallback, CORS-free image proxy
 ├── icons/
+├── docs/                       # README modal screenshots
 └── src/
     ├── core/
     │   ├── http.js             # retry fetch, worker pool, cookies, time/byte formatters
