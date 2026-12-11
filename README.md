@@ -1,8 +1,9 @@
 # Zoho Exporter (Desk & Projects)
 
-| Zoho Desk (Light) | Zoho Projects (Dark — Incremental Update) |
-| :---: | :---: |
-| ![Zoho Desk Export Modal](docs/modal-desk-light.png) | ![Zoho Projects Export Modal](docs/modal-projects-dark.png) |
+<p align="center">
+  <img src="docs/modal-desk-light.png" alt="Zoho Desk Export Modal (Light)" width="48%" />
+  <img src="docs/modal-projects-dark.png" alt="Zoho Projects Export Modal (Dark)" width="48%" />
+</p>
 
 Fast, API-driven Microsoft Edge (Manifest V3) extension for exporting **Zoho Desk tickets** and **Zoho Projects tasks** to clean **Markdown (`.md`)** and **Word (`.docx`)** files—zero build step, zero external dependencies.
 
