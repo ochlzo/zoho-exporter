@@ -1,15 +1,17 @@
-// File System Access API helpers + IndexedDB handle persistence.
-(function initZdeFsStorage(global) {
-  const ZDE = (global.ZDE = global.ZDE || {});
+// File System Access API helpers, IndexedDB folder handle persistence, and passive destination scanning.
+(function initZeFsStorage(global) {
+  const ZE = (global.ZE = global.ZE || {});
 
-  const DB_NAME = "zoho-desk-exporter-db";
+  const DB_NAME = "zoho-exporter-db";
+  const LEGACY_DB_NAME = "zoho-desk-exporter-db";
   const STORE_NAME = "handles";
   const LAST_DIR_KEY = "lastSaveDirectory";
-  const PREFS_KEY = "zde_export_prefs_v1";
+  const PREFS_KEY = "ze_export_prefs_v1";
+  const LEGACY_PREFS_KEY = "zde_export_prefs_v1";
 
-  function openDb() {
+  function openDb(dbName = DB_NAME) {
     return new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB_NAME, 1);
+      const req = indexedDB.open(dbName, 1);
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains(STORE_NAME)) {
@@ -21,9 +23,25 @@
     });
   }
 
+  async function readKeyFromDb(dbName, key) {
+    try {
+      const db = await openDb(dbName);
+      const val = await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const req = tx.objectStore(STORE_NAME).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+      db.close();
+      return val;
+    } catch {
+      return null;
+    }
+  }
+
   async function saveLastDirectoryHandle(dirHandle) {
     try {
-      const db = await openDb();
+      const db = await openDb(DB_NAME);
       await new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, "readwrite");
         tx.objectStore(STORE_NAME).put(dirHandle, LAST_DIR_KEY);
@@ -37,24 +55,15 @@
   }
 
   async function loadLastDirectoryHandle() {
-    try {
-      const db = await openDb();
-      const handle = await new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, "readonly");
-        const req = tx.objectStore(STORE_NAME).get(LAST_DIR_KEY);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => reject(req.error);
-      });
-      db.close();
-      return handle;
-    } catch {
-      return null;
-    }
+    const handle = await readKeyFromDb(DB_NAME, LAST_DIR_KEY);
+    if (handle) return handle;
+    // Migrate seamlessly from previous Zoho Desk Exporter folder preference if present
+    return readKeyFromDb(LEGACY_DB_NAME, LAST_DIR_KEY);
   }
 
   function loadPrefs() {
     try {
-      const raw = localStorage.getItem(PREFS_KEY);
+      const raw = localStorage.getItem(PREFS_KEY) || localStorage.getItem(LEGACY_PREFS_KEY);
       if (!raw) return { md: true, docx: false, includeImages: true };
       const parsed = JSON.parse(raw);
       return {
@@ -96,47 +105,21 @@
       throw new Error("Your browser does not support folder selection (showDirectoryPicker). Please use Microsoft Edge or Chrome.");
     }
     const handle = await window.showDirectoryPicker({
-      id: "zoho-desk-export-save",
+      id: "zoho-exporter-save-dir",
       mode: "readwrite"
     });
     await saveLastDirectoryHandle(handle);
     return handle;
   }
 
-  async function pickExistingFile(format) {
-    if (typeof window.showOpenFilePicker !== "function") {
-      throw new Error("Your browser does not support file selection (showOpenFilePicker). Please use Microsoft Edge or Chrome.");
-    }
-    const types = format === "docx"
-      ? [{
-          description: "Word Document (.docx)",
-          accept: { "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"] }
-        }]
-      : [{
-          description: "Markdown File (.md)",
-          accept: { "text/markdown": [".md"] }
-        }];
-
-    const [handle] = await window.showOpenFilePicker({
-      id: `zoho-desk-update-${format}`,
-      multiple: false,
-      excludeAcceptAllOption: true,
-      types
-    });
-    return handle || null;
+  function buildMatchPrefixes(entityKey) {
+    if (!entityKey) return [];
+    const k = String(entityKey).toLowerCase();
+    // Also recognize legacy "ticket-<id>-" Desk folders/files for backwards compatibility
+    return [`${k}-`, `ticket-${k}-`];
   }
 
-  async function pickExistingExportFolder() {
-    if (typeof window.showDirectoryPicker !== "function") {
-      throw new Error("Your browser does not support folder selection (showDirectoryPicker).");
-    }
-    return window.showDirectoryPicker({
-      id: "zoho-desk-export-update-dir",
-      mode: "readwrite"
-    });
-  }
-
-  async function inspectExportFolder(dirHandle, ticketNumber) {
+  async function inspectExportFolder(dirHandle, entityKey) {
     const mdFiles = [];
     const docxFiles = [];
     let imagesDirHandle = null;
@@ -151,10 +134,10 @@
       }
     }
 
+    const prefixes = buildMatchPrefixes(entityKey);
     const pickBest = (list) => {
       if (!list.length) return null;
-      if (ticketNumber) {
-        const prefixes = [`${ticketNumber}-`, `ticket-${ticketNumber}-`].map((p) => p.toLowerCase());
+      if (prefixes.length) {
         const exact = list.find((f) => prefixes.some((p) => f.name.toLowerCase().startsWith(p)));
         if (exact) return exact;
       }
@@ -164,24 +147,22 @@
     return {
       mdFile: pickBest(mdFiles),
       docxFile: pickBest(docxFiles),
-      imagesDirHandle,
-      mdCount: mdFiles.length,
-      docxCount: docxFiles.length
+      imagesDirHandle
     };
   }
 
   /**
-   * Non-intrusively inspect a Save Location folder for an existing export matching this ticket.
+   * Non-intrusively scan a Save Location folder for an existing export matching this entityKey.
    * Only reads when permission is already granted (never triggers a permission prompt passively).
    */
-  async function inspectSaveDestination(saveDirHandle, baseName, ticketNumber, useSubfolder) {
+  async function inspectSaveDestination(saveDirHandle, baseName, entityKey, useSubfolder) {
     if (!saveDirHandle) return null;
     if (typeof saveDirHandle.queryPermission === "function") {
       const perm = await saveDirHandle.queryPermission({ mode: "read" });
       if (perm !== "granted") return null;
     }
 
-    const prefix = `${ticketNumber}-`.toLowerCase();
+    const prefixes = buildMatchPrefixes(entityKey);
     const targetLower = baseName.toLowerCase();
 
     if (useSubfolder) {
@@ -189,7 +170,7 @@
       for await (const [name, entry] of saveDirHandle.entries()) {
         if (entry.kind !== "directory") continue;
         const lower = name.toLowerCase();
-        if (lower === targetLower || (ticketNumber && lower.startsWith(prefix))) {
+        if (lower === targetLower || prefixes.some((p) => lower.startsWith(p))) {
           existingSubdir = entry;
           if (lower === targetLower) break;
         }
@@ -197,7 +178,7 @@
       if (!existingSubdir) {
         return { folderExists: false, folderName: baseName, targetDirHandle: null, mdFile: null, docxFile: null, imagesDirHandle: null };
       }
-      const scan = await inspectExportFolder(existingSubdir, ticketNumber);
+      const scan = await inspectExportFolder(existingSubdir, entityKey);
       return {
         folderExists: true,
         folderName: existingSubdir.name,
@@ -208,7 +189,7 @@
       };
     }
 
-    // Flat folder mode: ONLY match files that belong to this specific ticketNumber
+    // Flat folder mode: strictly match files belonging to this entityKey
     let mdFile = null;
     let docxFile = null;
     const exactMd = `${baseName}.md`.toLowerCase();
@@ -217,9 +198,9 @@
     for await (const [name, entry] of saveDirHandle.entries()) {
       if (entry.kind !== "file") continue;
       const lower = name.toLowerCase();
-      if (lower.endsWith(".md") && (lower === exactMd || (ticketNumber && lower.startsWith(prefix)))) {
+      if (lower.endsWith(".md") && (lower === exactMd || prefixes.some((p) => lower.startsWith(p)))) {
         if (!mdFile || lower === exactMd) mdFile = { name, handle: entry };
-      } else if (lower.endsWith(".docx") && (lower === exactDocx || (ticketNumber && lower.startsWith(prefix)))) {
+      } else if (lower.endsWith(".docx") && (lower === exactDocx || prefixes.some((p) => lower.startsWith(p)))) {
         if (!docxFile || lower === exactDocx) docxFile = { name, handle: entry };
       }
     }
@@ -279,19 +260,39 @@
     return fileHandle;
   }
 
-  ZDE.fsStorage = {
+  async function syncImagesFolder(targetDirHandle, imagesByFilename) {
+    const imagesDir = await targetDirHandle.getDirectoryHandle("images", { create: imagesByFilename.size > 0 }).catch(() => null);
+    if (!imagesDir) return 0;
+
+    // Remove stale exporter-generated image-XX.* files no longer referenced
+    for await (const [existingName, entry] of imagesDir.entries()) {
+      if (entry.kind === "file" && /^image-\d+\.[a-z0-9]+$/i.test(existingName) && !imagesByFilename.has(existingName)) {
+        await imagesDir.removeEntry(existingName).catch(() => {});
+      }
+    }
+
+    let written = 0;
+    for (const [filename, img] of imagesByFilename.entries()) {
+      if (img.bytes && img.bytes.length) {
+        await writeNamedFile(imagesDir, filename, img.bytes);
+        written++;
+      }
+    }
+    return written;
+  }
+
+  ZE.fsStorage = {
     loadLastDirectoryHandle,
     saveLastDirectoryHandle,
     loadPrefs,
     savePrefs,
     ensurePermission,
     pickSaveDirectory,
-    pickExistingFile,
-    pickExistingExportFolder,
     inspectExportFolder,
     inspectSaveDestination,
     readImagesFromFolder,
     writeFileHandle,
-    writeNamedFile
+    writeNamedFile,
+    syncImagesFolder
   };
 })(typeof globalThis !== "undefined" ? globalThis : self);

@@ -1,11 +1,10 @@
 // Lightweight zero-dependency ZIP reader & writer (STORE + native CompressionStream DEFLATE).
-(function initZdeZip(global) {
-  const ZDE = (global.ZDE = global.ZDE || {});
+(function initZeZip(global) {
+  const ZE = (global.ZE = global.ZE || {});
 
   const textEncoder = new TextEncoder();
   const textDecoder = new TextDecoder("utf-8");
 
-  // Precomputed CRC-32 table (IEEE 802.3)
   const crcTable = new Uint32Array(256);
   for (let i = 0; i < 256; i++) {
     let c = i;
@@ -50,9 +49,6 @@
     return { dosDate, dosTime };
   }
 
-  /**
-   * Build a ZIP archive from entries: [{ name: string, data: string | Uint8Array, store?: boolean }]
-   */
   async function createZip(entries) {
     const { dosDate, dosTime } = toDosDateTime(new Date());
     const localParts = [];
@@ -66,22 +62,21 @@
         : (entry.data instanceof Uint8Array ? entry.data : new Uint8Array(entry.data));
       const crc = crc32(rawBytes);
 
-      let method = 0; // STORE
+      let method = 0;
       let payload = rawBytes;
       if (!entry.store && rawBytes.length > 64) {
         const compressed = await deflateRaw(rawBytes);
         if (compressed && compressed.length < rawBytes.length) {
-          method = 8; // DEFLATE
+          method = 8;
           payload = compressed;
         }
       }
 
-      // Local file header (30 bytes + name)
       const localHeader = new Uint8Array(30 + nameBytes.length);
       const lv = new DataView(localHeader.buffer);
       lv.setUint32(0, 0x04034b50, true);
-      lv.setUint16(4, 20, true); // version needed
-      lv.setUint16(6, 0x0800, true); // UTF-8 flag
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true);
       lv.setUint16(8, method, true);
       lv.setUint16(10, dosTime, true);
       lv.setUint16(12, dosDate, true);
@@ -94,13 +89,12 @@
 
       localParts.push(localHeader, payload);
 
-      // Central directory header (46 bytes + name)
       const centralHeader = new Uint8Array(46 + nameBytes.length);
       const cv = new DataView(centralHeader.buffer);
       cv.setUint32(0, 0x02014b50, true);
-      cv.setUint16(4, 20, true); // version made by
-      cv.setUint16(6, 20, true); // version needed
-      cv.setUint16(8, 0x0800, true); // UTF-8 flag
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
       cv.setUint16(10, method, true);
       cv.setUint16(12, dosTime, true);
       cv.setUint16(14, dosDate, true);
@@ -142,14 +136,10 @@
     return output;
   }
 
-  /**
-   * Read a ZIP archive into Map<filename, Uint8Array>.
-   */
   async function readZip(buffer) {
     const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
-    // Locate End of Central Directory (search backwards from end, up to 64KB + 22)
     const minPos = Math.max(0, bytes.length - 65557);
     let eocdPos = -1;
     for (let i = bytes.length - 22; i >= minPos; i--) {
@@ -201,5 +191,5 @@
     return files;
   }
 
-  ZDE.zip = { createZip, readZip, crc32 };
+  ZE.zip = { createZip, readZip, crc32 };
 })(typeof globalThis !== "undefined" ? globalThis : self);

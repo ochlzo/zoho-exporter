@@ -1,71 +1,75 @@
-# Zoho Desk Ticket Exporter
+# Zoho Exporter (Desk & Projects)
 
-A Manifest V3 Microsoft Edge extension that exports Zoho Desk tickets directly via Zoho Desk's same-origin REST API into clean **Markdown (`.md`)** and/or **Word (`.docx`)** files—with zero DOM scraping, smart image/signature filtering, and fast incremental updates.
+Fast, API-driven Microsoft Edge (Manifest V3) extension for exporting **Zoho Desk tickets** and **Zoho Projects tasks** to clean **Markdown (`.md`)** and **Word (`.docx`)** files—with inline image support, dynamic product/theme styling, and automatic incremental updates.
 
 ## Features
 
-- **Native Zoho Desk modal UI** styled with Zoho Desk's own CSS classes and light/dark theme tokens.
-- **Multi-format export:** Export `.md`, `.docx`, or both in one pass, named `<ticketNumber>-<Title>`.
-- **Clean, useful content only:**
-  - Excludes quoted email history, email signatures, contact cards, and legal confidentiality disclaimers.
-  - When **Include displayed images** is enabled, saves only inline MIME screenshots/images uploaded in the conversation—filtering out social icons, clickable marketing banners, repeated company footer logos, and corrupt error payloads.
-  - Saves Markdown with images inside a dedicated `<ticketNumber>-<Title>/` folder with an `images/` subfolder linked via `./images/...`, and embeds images directly inside `.docx`.
-- **Visual save preview & fast incremental updates:**
-  - Pick any local or OneDrive save folder (remembered automatically).
-  - Displays a live file tree preview (`NEW`, `UPDATE`, `SYNC`) of what will be written.
-  - Automatically detects existing exports for the ticket in your save folder and reuses already-exported threads so updates finish in ~1–2 seconds.
-  - Also includes an optional **Update existing export** mode for targeting renamed `.md`/`.docx` files or folders.
+- **Zoho Desk Tickets:**
+  - Uses Zoho Desk's same-origin REST v1 API (`CONCURRENCY = 50`) for rapid exports even on 100+ conversation tickets.
+  - Strips quoted email history, email signatures, Outlook/Exclaimer contact cards, confidentiality disclaimers, social icons, marketing banners, and repeated signature logos—keeping only useful text and inline MIME screenshots.
+- **Zoho Projects Tasks:**
+  - Uses Zoho Projects' same-origin REST v3 API to export task metadata, description, comments (sorted chronologically), inline images, normalized `@mentions`, and clickable WorkDrive/file attachment links.
+  - Names exports using the task prefix: `<prefix>-<Task Name>` (e.g. `IS3-T7-Modify New Opportunity Name`).
+- **Multi-format export:** Export to Markdown (`.md`), Word (`.docx`), or both at once.
+- **Inline images:** Saves `.md` inside `<id>-<Title>/` with an `images/` subfolder linked via `./images/image-XX.ext`, and embeds images directly inside `.docx`. Validates real image magic bytes and deduplicates identical images.
+- **Automatic incremental updates:** Choose any local or OneDrive folder (remembered separately per Zoho origin). If an export for the same ticket or task already exists in that folder, it automatically reuses unchanged threads/comments and images and prunes stale image files.
+- **Native dynamic UI:** Automatically adapts to Zoho Desk (`--zdt_*` tokens, `zd_v2-button-*`) and Zoho Projects (`zsNightMode`, `zps-*-button`) in both light and dark modes, with a live output file-tree preview.
+- **Zero build step:** Pure JavaScript with no dependencies—clone and load unpacked directly in Edge.
 
-## Quick Start (Clone & Run in Microsoft Edge)
-
-No build step or `npm install` is required—this extension runs as plain JavaScript.
+## Install & Run in Microsoft Edge
 
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/ochlzo/zoho-desk-exporter.git
-cd zoho-desk-exporter
+git clone https://github.com/ochlzo/zoho-exporter.git
+cd zoho-exporter
 ```
 
 ### 2. Load the extension in Microsoft Edge
 
 1. Open Microsoft Edge and navigate to `edge://extensions/`.
-2. Turn on **Developer mode** (toggle in the left sidebar or top-right corner).
-3. Click **Load unpacked**.
-4. Select the cloned `zoho-desk-exporter` folder (the folder containing `manifest.json`).
-5. Click the **Extensions** puzzle icon in Edge's toolbar and pin **Zoho Desk Ticket Exporter** for one-click access.
+2. Enable **Developer mode** (toggle in the left sidebar).
+3. Click **Load unpacked** and select the cloned `zoho-exporter` folder (the folder containing `manifest.json`).
+4. *(Optional)* Click the puzzle-piece Extensions icon in Edge's toolbar and pin **Zoho Exporter (Desk & Projects)** for one-click access.
 
-### 3. Export a ticket
+### 3. Export a ticket or task
 
-1. Open any Zoho Desk ticket (`https://desk.zoho.com/agent/.../tickets/details/...`).
-2. Click the **Zoho Desk Ticket Exporter** toolbar icon (or press `Alt+Shift+E`).
-3. Choose your export formats (`.md` and/or `.docx`), toggle **Include displayed images** if needed, select your save folder, and click **Export**.
+1. Open any **Zoho Desk ticket** (`https://desk.zoho.*/agent/.../tickets/details/...`) or **Zoho Projects task** (`https://projects.zoho.*/portal/.../task-detail/...`).
+2. Click the **Zoho Exporter** toolbar icon or press **`Alt+Shift+E`**.
+3. Pick your formats (`.md`, `.docx`, or both), toggle **Include displayed images**, choose a destination folder, and click **Export**.
 
-> **Note:** Edge blocks selecting the raw `Downloads` root folder directly via the folder picker. Choose any subfolder (such as `Downloads/tickets` or a OneDrive/project folder).
+> **Tip:** Microsoft Edge restricts picking the raw `Downloads` root folder directly via the File System Access API—pick a subfolder (e.g. `Downloads/tickets`, `Downloads/tasks`, or a project folder in OneDrive/Desktop).
 
-## Updating After `git pull`
+### Updating after `git pull`
 
-1. Pull the latest changes:
-   ```bash
-   git pull
-   ```
-2. Open `edge://extensions/` and click the **Reload** icon on **Zoho Desk Ticket Exporter**.
-3. Refresh any already-open Zoho Desk ticket tabs.
+1. Run `git pull` inside your cloned `zoho-exporter` folder.
+2. Go to `edge://extensions/`, find **Zoho Exporter (Desk & Projects)**, and click **Reload**.
+3. Refresh any open Zoho Desk or Zoho Projects tab.
 
-## Project Structure
+## Architecture
 
 ```text
-zoho-desk-exporter/
-├── manifest.json       # MV3 manifest, permissions, and shortcut config
-├── background.js       # Toolbar click handler and image fetch worker
-├── icons/              # Extension toolbar icons (16/48/128px)
+zoho-exporter/
+├── manifest.json
+├── background.js               # URL guard, dynamic injection fallback, CORS-free image proxy
+├── icons/
 └── src/
-    ├── content.js      # Export orchestrator and file write flow
-    ├── zoho-api.js     # Zoho Desk API client, image filter, and signature cleaner
-    ├── markdown.js     # Markdown serializer and incremental parser
-    ├── docx.js         # Pure-JS OOXML .docx builder and incremental cache reader
-    ├── zip.js          # Zero-dependency ZIP reader/writer (CompressionStream)
-    ├── fs-storage.js   # File System Access API + IndexedDB folder persistence
-    ├── modal.js        # Zoho-styled export modal and file tree preview
-    └── modal.css       # Scoped modal styles using Zoho Desk theme tokens
+    ├── core/
+    │   ├── http.js             # retry fetch, worker pool, cookies, time/byte formatters
+    │   ├── html-to-md.js       # shared HTML -> Markdown engine with pluggable adapter hooks
+    │   ├── images.js           # magic-byte + bitmap validation, dedup, image-XX naming
+    │   └── zip.js              # zero-dependency ZIP reader/writer
+    ├── adapters/
+    │   ├── registry.js         # resolves active product adapter for the current page
+    │   ├── desk.js             # Zoho Desk API, email noise cleaner, Desk theme profile
+    │   └── projects.js         # Zoho Projects v3 API, mention/attachment links, Projects theme profile
+    ├── writers/
+    │   ├── markdown.js         # canonical ExportDocument -> .md + backwards-compatible cache parser
+    │   └── docx.js             # canonical ExportDocument -> .docx + customXml cache reader
+    ├── storage/
+    │   └── fs-storage.js       # File System Access API, IndexedDB folder memory, passive auto-scan
+    ├── ui/
+    │   ├── modal.css           # semantic --ze-* token layer (Desk & Projects × Light & Dark)
+    │   └── modal.js            # dynamic product-agnostic modal + live file tree
+    └── content.js              # thin orchestrator
 ```

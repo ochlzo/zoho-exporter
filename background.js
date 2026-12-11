@@ -1,23 +1,28 @@
-// Manifest V3 service worker for Zoho Desk Ticket Exporter.
+// Manifest V3 service worker for Zoho Exporter (Zoho Desk & Zoho Projects).
 
-const CONTENT_CSS = ["src/modal.css"];
+const CONTENT_CSS = ["src/ui/modal.css"];
 const CONTENT_SCRIPTS = [
-  "src/zip.js",
-  "src/zoho-api.js",
-  "src/markdown.js",
-  "src/docx.js",
-  "src/fs-storage.js",
-  "src/modal.js",
+  "src/core/zip.js",
+  "src/core/http.js",
+  "src/core/html-to-md.js",
+  "src/core/images.js",
+  "src/adapters/registry.js",
+  "src/adapters/desk.js",
+  "src/adapters/projects.js",
+  "src/writers/markdown.js",
+  "src/writers/docx.js",
+  "src/storage/fs-storage.js",
+  "src/ui/modal.js",
   "src/content.js"
 ];
 
-const MAX_IMAGE_BYTES = 15 * 1024 * 1024; // 15 MB cap per external image
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const IMAGE_TIMEOUT_MS = 15000;
 
-function isZohoDeskUrl(url) {
+function isSupportedZohoUrl(url) {
   try {
-    const parsed = new URL(url);
-    return /^desk\.zoho\./i.test(parsed.hostname);
+    const { hostname } = new URL(url);
+    return /^(?:desk|projects)\.zoho\./i.test(hostname);
   } catch {
     return false;
   }
@@ -55,28 +60,28 @@ async function flashBadge(tabId, text, color) {
 }
 
 chrome.action.onClicked.addListener(async (tab) => {
-  if (!tab?.id || !tab.url || !isZohoDeskUrl(tab.url)) {
+  if (!tab?.id || !tab.url || !isSupportedZohoUrl(tab.url)) {
     if (tab?.id) await flashBadge(tab.id, "!", "#de3535");
     return;
   }
 
   try {
-    await chrome.tabs.sendMessage(tab.id, { type: "ZDE_OPEN_MODAL" });
+    await chrome.tabs.sendMessage(tab.id, { type: "ZE_OPEN_MODAL" });
   } catch {
     // Tab was probably already open before extension load/reload; inject scripts dynamically.
     try {
       await chrome.scripting.insertCSS({ target: { tabId: tab.id }, files: CONTENT_CSS });
       await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: CONTENT_SCRIPTS });
-      await chrome.tabs.sendMessage(tab.id, { type: "ZDE_OPEN_MODAL" });
+      await chrome.tabs.sendMessage(tab.id, { type: "ZE_OPEN_MODAL" });
     } catch (err) {
-      console.error("[Zoho Desk Exporter] Failed to inject into tab:", err);
+      console.error("[Zoho Exporter] Failed to inject into tab:", err);
       await flashBadge(tab.id, "!", "#de3535");
     }
   }
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (!message || message.type !== "ZDE_FETCH_EXTERNAL_IMAGE") return false;
+  if (!message || message.type !== "ZE_FETCH_EXTERNAL_IMAGE") return false;
 
   (async () => {
     const rawUrl = String(message.url || "");
@@ -126,5 +131,5 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     }
   })();
 
-  return true; // keep message channel open for async response
+  return true;
 });

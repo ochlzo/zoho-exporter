@@ -1,0 +1,657 @@
+/* Zoho Exporter modal styles.
+   Uses a semantic --ze-* token layer driven by:
+     [data-ze-product="desk" | "projects"] and [data-ze-theme="light" | "dark"]
+   so the modal adapts seamlessly to Zoho Desk and Zoho Projects in both light and dark modes. */
+
+.ze-backdrop {
+  /* Default semantic tokens (light neutral fallback) */
+  --ze-font: ZohoPuvi, PuviRegular, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ze-backdrop-bg: rgba(15, 23, 42, 0.48);
+  --ze-bg: #ffffff;
+  --ze-surface: #ffffff;
+  --ze-subtle-bg: rgba(148, 163, 184, 0.07);
+  --ze-hover-bg: #f1f4f8;
+  --ze-border: #e2e8f0;
+  --ze-divider: #e6e9ef;
+  --ze-text: #1f2937;
+  --ze-heading: #111827;
+  --ze-muted: #5a616f;
+  --ze-branch: #94a3b8;
+  --ze-accent: #0a73eb;
+  --ze-accent-hover: #0861c7;
+  --ze-accent-soft: rgba(10, 115, 235, 0.08);
+  --ze-switch-off: #cfd8e3;
+  --ze-switch-on: #26a942;
+  --ze-switch-thumb: #ffffff;
+  --ze-btn-primary-bg: #0a73eb;
+  --ze-btn-primary-hover: #0861c7;
+  --ze-btn-primary-text: #ffffff;
+  --ze-btn-secondary-bg: transparent;
+  --ze-btn-secondary-text: #5a616f;
+  --ze-btn-secondary-border: #cfd6df;
+  --ze-btn-secondary-hover-border: #9ca3af;
+  --ze-btn-secondary-hover-text: #111827;
+  --ze-badge-create-bg: rgba(10, 115, 235, 0.12);
+  --ze-badge-create-text: #0a73eb;
+  --ze-badge-update-bg: rgba(38, 169, 66, 0.14);
+  --ze-badge-update-text: #15803d;
+  --ze-alert-warn-bg: rgba(245, 158, 11, 0.14);
+  --ze-alert-warn-border: rgba(245, 158, 11, 0.45);
+  --ze-alert-warn-text: #92400e;
+  --ze-alert-error-bg: rgba(222, 53, 53, 0.12);
+  --ze-alert-error-border: rgba(222, 53, 53, 0.4);
+  --ze-alert-error-text: #b91c1c;
+  --ze-alert-success-bg: rgba(38, 169, 66, 0.12);
+  --ze-alert-success-border: rgba(38, 169, 66, 0.4);
+  --ze-alert-success-text: #166534;
+  --ze-shadow: 0 20px 50px rgba(0, 0, 0, 0.24);
+  --ze-radius: 8px;
+
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  background: var(--ze-backdrop-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  font-family: var(--ze-font);
+  box-sizing: border-box;
+  animation: zeFadeIn 120ms ease-out;
+}
+
+/* Zoho Desk: map semantic tokens directly onto live Zoho Desk v2 --zdt_* tokens */
+.ze-backdrop[data-ze-product="desk"] {
+  --ze-font: ZohoPuvi, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ze-bg: var(--zdt_setupdetail_popup_bg, #ffffff);
+  --ze-surface: var(--zdt_setupdetail_popup_bg, #ffffff);
+  --ze-subtle-bg: var(--zdt_productupdatecarditem_active_bg, rgba(148, 163, 184, 0.06));
+  --ze-hover-bg: var(--zdt_productupdatecardcompactview_hover_bg, #f1f4f8);
+  --ze-border: var(--zdt_recorddetailcard_border, #d8dee9);
+  --ze-divider: var(--zdt_schedulereplypopup_footer_border, #e6e9ef);
+  --ze-text: var(--zdt_label_default_text, #1f2937);
+  --ze-heading: var(--zdt_label_default_text, #111827);
+  --ze-muted: var(--zdt_checkbox_secondary_text, #5a616f);
+  --ze-accent: var(--zdt_button_primaryfill_bg, #0a73eb);
+  --ze-accent-hover: var(--zdt_button_primaryfill_hover_bg, #0861c7);
+  --ze-accent-soft: var(--zdt_productupdatecarditem_active_bg, rgba(10, 115, 235, 0.08));
+  --ze-switch-off: var(--zdt_v1_switch_track_off_bg, #cfd8e3);
+  --ze-switch-on: var(--zdt_v1_switch_track_on_bg, #26a942);
+  --ze-switch-thumb: var(--zdt_v1_switch_thumb_bg, #ffffff);
+  --ze-btn-primary-bg: var(--zdt_button_primaryfill_bg, #0a73eb);
+  --ze-btn-primary-hover: var(--zdt_button_primaryfill_hover_bg, #0861c7);
+  --ze-btn-primary-text: var(--zdt_button_primaryfill_text, #ffffff);
+  --ze-btn-secondary-bg: var(--zdt_button_default_bg, transparent);
+  --ze-btn-secondary-text: var(--zdt_button_secondary_text, #5a616f);
+  --ze-btn-secondary-border: var(--zdt_button_secondary_border, #cfd6df);
+  --ze-btn-secondary-hover-border: var(--zdt_button_secondary_hover_border, #9ca3af);
+  --ze-btn-secondary-hover-text: var(--zdt_button_secondary_hover_text, #111827);
+}
+
+/* Zoho Projects (Light mode) */
+.ze-backdrop[data-ze-product="projects"][data-ze-theme="light"] {
+  --ze-font: PuviRegular, ZohoPuvi, Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ze-bg: #ffffff;
+  --ze-surface: #ffffff;
+  --ze-subtle-bg: #f8fafc;
+  --ze-hover-bg: #f1f5f9;
+  --ze-border: #dce1e8;
+  --ze-divider: #e8ecf1;
+  --ze-text: #22262e;
+  --ze-heading: #111827;
+  --ze-muted: #64748b;
+  --ze-branch: #94a3b8;
+  --ze-accent: #03b654;
+  --ze-accent-hover: #029c48;
+  --ze-accent-soft: rgba(3, 182, 84, 0.08);
+  --ze-switch-off: #cbd5e1;
+  --ze-switch-on: #03b654;
+  --ze-btn-primary-bg: #03b654;
+  --ze-btn-primary-hover: #029c48;
+  --ze-btn-primary-text: #ffffff;
+  --ze-btn-secondary-bg: #ffffff;
+  --ze-btn-secondary-text: #03b654;
+  --ze-btn-secondary-border: #03b654;
+  --ze-btn-secondary-hover-border: #029c48;
+  --ze-btn-secondary-hover-text: #029c48;
+  --ze-badge-create-bg: rgba(3, 182, 84, 0.12);
+  --ze-badge-create-text: #028a3f;
+  --ze-badge-update-bg: rgba(14, 165, 233, 0.14);
+  --ze-badge-update-text: #0369a1;
+}
+
+/* Zoho Projects (Dark mode / body.zsNightMode) */
+.ze-backdrop[data-ze-product="projects"][data-ze-theme="dark"] {
+  --ze-font: PuviRegular, ZohoPuvi, Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ze-backdrop-bg: rgba(0, 0, 0, 0.65);
+  --ze-bg: #202124;
+  --ze-surface: #282a2e;
+  --ze-subtle-bg: #26282c;
+  --ze-hover-bg: #32353b;
+  --ze-border: #3c4043;
+  --ze-divider: #35383d;
+  --ze-text: #e4e4e7;
+  --ze-heading: #f5f5f5;
+  --ze-muted: #9aa0a6;
+  --ze-branch: #6b7280;
+  --ze-accent: #03b654;
+  --ze-accent-hover: #05c95e;
+  --ze-accent-soft: rgba(3, 182, 84, 0.14);
+  --ze-switch-off: #4b5058;
+  --ze-switch-on: #03b654;
+  --ze-switch-thumb: #f5f5f5;
+  --ze-btn-primary-bg: #03b654;
+  --ze-btn-primary-hover: #05c95e;
+  --ze-btn-primary-text: #ffffff;
+  --ze-btn-secondary-bg: #202124;
+  --ze-btn-secondary-text: #22d374;
+  --ze-btn-secondary-border: #03b654;
+  --ze-btn-secondary-hover-border: #22d374;
+  --ze-btn-secondary-hover-text: #4ade80;
+  --ze-badge-create-bg: rgba(3, 182, 84, 0.18);
+  --ze-badge-create-text: #4ade80;
+  --ze-badge-update-bg: rgba(56, 189, 248, 0.18);
+  --ze-badge-update-text: #7dd3fc;
+  --ze-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+/* Dark theme alert & badge readability for both Desk Dark and Projects Dark */
+.ze-backdrop[data-ze-theme="dark"] {
+  --ze-alert-warn-bg: rgba(245, 158, 11, 0.16);
+  --ze-alert-warn-border: rgba(245, 158, 11, 0.45);
+  --ze-alert-warn-text: #fcd34d;
+  --ze-alert-error-bg: rgba(239, 68, 68, 0.16);
+  --ze-alert-error-border: rgba(239, 68, 68, 0.45);
+  --ze-alert-error-text: #fca5a5;
+  --ze-alert-success-bg: rgba(34, 197, 94, 0.16);
+  --ze-alert-success-border: rgba(34, 197, 94, 0.45);
+  --ze-alert-success-text: #86efac;
+}
+
+.ze-backdrop[data-ze-product="desk"][data-ze-theme="dark"] {
+  --ze-badge-create-text: #60a5fa;
+  --ze-badge-update-text: #4ade80;
+}
+
+@keyframes zeFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.ze-modal {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--ze-bg);
+  color: var(--ze-text);
+  border: 1px solid var(--ze-border);
+  border-radius: var(--ze-radius);
+  box-shadow: var(--ze-shadow);
+  overflow: hidden;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.ze-modal *,
+.ze-modal *::before,
+.ze-modal *::after {
+  box-sizing: border-box;
+}
+
+.ze-modal [hidden] {
+  display: none !important;
+}
+
+.ze-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px 14px;
+  border-bottom: 1px solid var(--ze-divider);
+}
+
+.ze-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ze-heading);
+}
+
+.ze-subtitle {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--ze-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 420px;
+}
+
+.ze-close-btn {
+  border: none;
+  background: transparent;
+  color: var(--ze-muted);
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  font-size: 20px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.ze-close-btn:hover:not(:disabled) {
+  background: var(--ze-hover-bg);
+  color: var(--ze-heading);
+}
+
+.ze-close-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ze-body {
+  padding: 16px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ze-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ze-section-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ze-muted);
+}
+
+/* Format cards */
+.ze-format-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.ze-format-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--ze-border);
+  border-radius: 6px;
+  cursor: pointer;
+  user-select: none;
+  background: var(--ze-surface);
+  transition: border-color 120ms ease, background-color 120ms ease;
+  margin: 0;
+}
+
+.ze-format-card:hover {
+  border-color: var(--ze-accent);
+}
+
+.ze-format-card.ze-selected {
+  border-color: var(--ze-accent);
+  background: var(--ze-accent-soft);
+}
+
+.ze-format-card input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--ze-accent);
+  margin: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ze-format-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ze-format-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ze-heading);
+}
+
+.ze-format-ext {
+  font-size: 11.5px;
+  color: var(--ze-muted);
+}
+
+/* Toggle row */
+.ze-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--ze-border);
+  border-radius: 6px;
+  background: var(--ze-surface);
+}
+
+.ze-toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ze-toggle-title {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ze-heading);
+}
+
+.ze-toggle-desc {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ze-muted);
+}
+
+.ze-switch {
+  position: relative;
+  display: inline-block;
+  width: 36px;
+  height: 20px;
+  flex-shrink: 0;
+  cursor: pointer;
+  margin: 0;
+}
+
+.ze-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.ze-switch-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  background: var(--ze-switch-off);
+  transition: background-color 150ms ease;
+}
+
+.ze-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ze-switch-thumb);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 150ms ease;
+}
+
+.ze-switch input:checked + .ze-switch-track {
+  background: var(--ze-switch-on);
+}
+
+.ze-switch input:checked + .ze-switch-track::after {
+  transform: translateX(16px);
+}
+
+.ze-switch input:disabled + .ze-switch-track {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Save location & live file tree */
+.ze-picker-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--ze-border);
+  border-radius: 6px;
+  background: var(--ze-subtle-bg);
+}
+
+.ze-picker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ze-picker-value {
+  font-size: 13px;
+  color: var(--ze-heading);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1;
+}
+
+.ze-picker-placeholder {
+  color: var(--ze-muted);
+  font-style: italic;
+}
+
+.ze-tree {
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ze-divider);
+  font-family: Consolas, "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--ze-text);
+}
+
+.ze-tree-line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.ze-tree-branch {
+  color: var(--ze-branch);
+  white-space: pre;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.ze-tree-name {
+  display: inline-flex;
+  align-items: baseline;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.ze-tree-stem {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.ze-tree-ext {
+  flex-shrink: 0;
+}
+
+.ze-tree-folder {
+  font-weight: 600;
+  color: var(--ze-heading);
+}
+
+.ze-tree-muted {
+  color: var(--ze-muted);
+}
+
+.ze-tree-badge {
+  font-family: var(--ze-font);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 1px 5px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.ze-tree-badge-create {
+  background: var(--ze-badge-create-bg);
+  color: var(--ze-badge-create-text);
+}
+
+.ze-tree-badge-update {
+  background: var(--ze-badge-update-bg);
+  color: var(--ze-badge-update-text);
+}
+
+.ze-hint-note {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--ze-muted);
+  padding-top: 2px;
+}
+
+/* Alerts & Progress */
+.ze-alert {
+  padding: 9px 12px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.ze-alert-warn {
+  background: var(--ze-alert-warn-bg);
+  border: 1px solid var(--ze-alert-warn-border);
+  color: var(--ze-alert-warn-text);
+}
+
+.ze-alert-error {
+  background: var(--ze-alert-error-bg);
+  border: 1px solid var(--ze-alert-error-border);
+  color: var(--ze-alert-error-text);
+}
+
+.ze-alert-success {
+  background: var(--ze-alert-success-bg);
+  border: 1px solid var(--ze-alert-success-border);
+  color: var(--ze-alert-success-text);
+}
+
+.ze-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ze-progress-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ze-switch-off);
+  overflow: hidden;
+}
+
+.ze-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--ze-accent);
+  transition: width 180ms ease;
+}
+
+.ze-progress-text {
+  font-size: 12px;
+  color: var(--ze-muted);
+}
+
+/* Footer */
+.ze-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--ze-divider);
+  background: var(--ze-bg);
+}
+
+/* Consistent button sizing + safe fallback styling across Desk & Projects */
+.ze-modal .ze-btn {
+  margin: 0;
+  height: auto;
+  min-height: 32px;
+  padding: 6px 14px;
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.ze-btn-primary {
+  background-color: var(--ze-btn-primary-bg);
+  color: var(--ze-btn-primary-text);
+  border: 1px solid var(--ze-btn-primary-bg);
+}
+
+.ze-btn-primary:hover:not(:disabled) {
+  background-color: var(--ze-btn-primary-hover);
+  border-color: var(--ze-btn-primary-hover);
+}
+
+.ze-btn-secondary {
+  background-color: var(--ze-btn-secondary-bg);
+  color: var(--ze-btn-secondary-text);
+  border: 1px solid var(--ze-btn-secondary-border);
+}
+
+.ze-btn-secondary:hover:not(:disabled) {
+  border-color: var(--ze-btn-secondary-hover-border);
+  color: var(--ze-btn-secondary-hover-text);
+}
+
+.ze-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Toast notification */
+.ze-toast {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 2147483001;
+  background: #1f2937;
+  color: #ffffff;
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: ZohoPuvi, PuviRegular, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  animation: zeFadeIn 120ms ease-out;
+}

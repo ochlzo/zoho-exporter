@@ -1,16 +1,16 @@
-// Pure-JS OOXML (.docx) generator and incremental cache reader.
-(function initZdeDocx(global) {
-  const ZDE = (global.ZDE = global.ZDE || {});
+// Pure-JS OOXML (.docx) generator and incremental cache reader for canonical ExportDocuments.
+(function initZeDocxWriter(global) {
+  const ZE = (global.ZE = global.ZE || {});
 
-  const CACHE_ENTRY_PATH = "customXml/zoho-ticket-cache.json";
+  const CACHE_ENTRY_PATH = "customXml/zoho-exporter-cache.json";
+  const LEGACY_CACHE_ENTRY_PATH = "customXml/zoho-ticket-cache.json";
   const EMU_PER_PX = 9525;
-  const MAX_IMG_WIDTH_PX = 600; // ~6.25 inches inside standard 1-inch margins
+  const MAX_IMG_WIDTH_PX = 600;
   const MAX_IMG_HEIGHT_PX = 760;
 
   const textDecoder = new TextDecoder("utf-8");
 
   function stripIllegalXmlChars(str) {
-    // Strip control chars illegal in XML 1.0
     return String(str ?? "").replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, "");
   }
 
@@ -21,10 +21,6 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&apos;");
-  }
-
-  function unescapeMdText(str) {
-    return String(str ?? "").replace(/&gt;/g, ">").replace(/&lt;/g, "<").replace(/&amp;/g, "&");
   }
 
   function getImageExt(filename, mimeType) {
@@ -38,7 +34,8 @@
     return "png";
   }
 
-  function buildStylesXml() {
+  function buildStylesXml(accentColor = "0A73EB") {
+    const safeAccent = /^[0-9A-F]{6}$/i.test(accentColor) ? accentColor.toUpperCase() : "0A73EB";
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:docDefaults>
@@ -63,7 +60,7 @@
     <w:name w:val="heading 1"/>
     <w:basedOn w:val="Normal"/>
     <w:pPr><w:spacing w:before="120" w:after="120"/></w:pPr>
-    <w:rPr><w:b/><w:color w:val="0A73EB"/><w:sz w:val="34"/><w:szCs w:val="34"/></w:rPr>
+    <w:rPr><w:b/><w:color w:val="${safeAccent}"/><w:sz w:val="34"/><w:szCs w:val="34"/></w:rPr>
   </w:style>
   <w:style w:type="paragraph" w:styleId="Heading2">
     <w:name w:val="heading 2"/>
@@ -82,7 +79,7 @@
       <w:spacing w:before="220" w:after="80"/>
       <w:shd w:val="clear" w:color="auto" w:fill="F3F6FA"/>
       <w:pBdr>
-        <w:left w:val="single" w:sz="18" w:space="8" w:color="0A73EB"/>
+        <w:left w:val="single" w:sz="18" w:space="8" w:color="${safeAccent}"/>
       </w:pBdr>
     </w:pPr>
     <w:rPr><w:b/><w:color w:val="111827"/><w:sz w:val="23"/><w:szCs w:val="23"/></w:rPr>
@@ -110,7 +107,7 @@
   </w:style>
   <w:style w:type="character" w:styleId="Hyperlink">
     <w:name w:val="Hyperlink"/>
-    <w:rPr><w:color w:val="0A73EB"/><w:u w:val="single"/></w:rPr>
+    <w:rPr><w:color w:val="${safeAccent}"/><w:u w:val="single"/></w:rPr>
   </w:style>
 </w:styles>`;
   }
@@ -155,21 +152,19 @@
     return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="${docPrId}" name="${safeName}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${docPrId}" name="${safeName}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rId}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
   }
 
-  /**
-   * Build a valid .docx Uint8Array from docModel + imagesByFilename Map.
-   * Embeds customXml/zoho-ticket-cache.json for sub-second incremental updates.
-   */
   async function buildDocx(doc, options = {}) {
+    const unescapeMdText = ZE.http.unescapeMdText;
     const includeImages = Boolean(options.includeImages);
     const imagesByFilename = options.imagesByFilename || new Map();
     const records = doc.records || [];
+    const accentColor = /^[0-9A-F]{6}$/i.test(doc.accentColor || "") ? doc.accentColor.toUpperCase() : "0A73EB";
 
     const rels = [
       { id: "rId1", type: "http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles", target: "styles.xml" }
     ];
     let nextRelId = 2;
     let nextDocPrId = 1;
-    const mediaEntries = new Map(); // mediaFilename -> { rId, bytes, ext, width, height }
+    const mediaEntries = new Map();
     const usedExts = new Set(["png"]);
 
     function addHyperlinkRel(url) {
@@ -211,8 +206,12 @@
       return entry;
     }
 
+    function renderHyperlink(label, href, runOpts = {}) {
+      const rId = addHyperlinkRel(href);
+      return `<w:hyperlink r:id="${rId}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${makeRun(label, { ...runOpts, color: accentColor, underline: true })}</w:hyperlink>`;
+    }
+
     function renderInlineRuns(text, baseOpts = {}) {
-      // Tokenize: ![alt](path), [label](<url>), [label](url), **bold**, `code`
       const tokenRe = /!\[([^\]]*)\]\(([^)]+)\)|\[([^\]]+)\]\((?:<([^>]+)>|([^)\s]+))\)|\*\*([^*]+)\*\*|`([^`]+)`/g;
       let out = "";
       let lastIndex = 0;
@@ -238,8 +237,7 @@
           const label = unescapeMdText(match[3]);
           const href = (match[4] || match[5] || "").trim();
           if (/^(https?:|mailto:|tel:)/i.test(href)) {
-            const rId = addHyperlinkRel(href);
-            out += `<w:hyperlink r:id="${rId}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${makeRun(label, { ...baseOpts, color: "0A73EB", underline: true })}</w:hyperlink>`;
+            out += renderHyperlink(label, href, baseOpts);
           } else {
             out += makeRun(label, baseOpts);
           }
@@ -287,9 +285,9 @@
       return `<w:tbl><w:tblPr><w:tblW w:w="9360" w:type="dxa"/><w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="D1D5DB"/><w:left w:val="single" w:sz="4" w:space="0" w:color="D1D5DB"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="D1D5DB"/><w:right w:val="single" w:sz="4" w:space="0" w:color="D1D5DB"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="E5E7EB"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="E5E7EB"/></w:tblBorders></w:tblPr>${trXml}</w:tbl>`;
     }
 
-    function renderMarkdownBody(md) {
+    function renderMarkdownBody(md, emptyPlaceholder) {
       if (!md) {
-        return p(makeRun("[The message body is empty or contains only quoted history.]", { italic: true, color: "6B7280" }));
+        return p(makeRun(emptyPlaceholder || "[Empty message.]", { italic: true, color: "6B7280" }));
       }
       const lines = md.replace(/\r\n?/g, "\n").split("\n");
       const out = [];
@@ -297,14 +295,11 @@
 
       while (i < lines.length) {
         const line = lines[i];
-
-        // Blank line
         if (!line.trim()) {
           i++;
           continue;
         }
 
-        // Fenced code block
         if (/^```/.test(line.trim())) {
           i++;
           const codeLines = [];
@@ -317,14 +312,12 @@
           continue;
         }
 
-        // Horizontal rule
         if (/^---+$/.test(line.trim())) {
           out.push(p("", "", '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="E5E7EB"/></w:pBdr><w:spacing w:before="80" w:after="80"/>'));
           i++;
           continue;
         }
 
-        // Heading inside message body
         const hm = line.match(/^(#{1,6})\s+(.+)$/);
         if (hm) {
           const level = hm[1].length;
@@ -334,7 +327,6 @@
           continue;
         }
 
-        // Table
         if (/^\|.+\|$/.test(line.trim()) && i + 1 < lines.length && /^\|[\s:|-]+\|$/.test(lines[i + 1].trim())) {
           const tableLines = [];
           while (i < lines.length && /^\|.+\|$/.test(lines[i].trim())) {
@@ -346,7 +338,6 @@
           continue;
         }
 
-        // Unordered / ordered list item
         const ulMatch = line.match(/^(\s*)-\s+(.*)$/);
         const olMatch = line.match(/^(\s*)(\d+)\.\s+(.*)$/);
         if (ulMatch || olMatch) {
@@ -363,7 +354,6 @@
           continue;
         }
 
-        // Regular paragraph (group consecutive non-empty non-block lines)
         const paraLines = [];
         while (
           i < lines.length &&
@@ -383,65 +373,80 @@
       return out.join("");
     }
 
-    const bodyParts = [];
-
-    // Title
-    bodyParts.push(p(makeRun(`#${doc.ticketNumber} — ${doc.title}`), "Heading1"));
-
-    // Ticket link
-    if (doc.ticketUrl) {
-      const linkRelId = addHyperlinkRel(doc.ticketUrl);
-      bodyParts.push(p(`<w:hyperlink r:id="${linkRelId}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${makeRun("Open ticket in Zoho Desk", { color: "0A73EB", underline: true })}</w:hyperlink>`, "MetaLine"));
+    function renderAttachmentsDocx(attachments) {
+      if (!attachments || !attachments.length) return [];
+      const parts = [
+        p(makeRun("Attachments", { bold: true, color: "374151", size: 19 }), "", '<w:spacing w:before="80" w:after="40"/>')
+      ];
+      for (const att of attachments) {
+        const sizeSuffix = att.size ? ` (${att.size})` : "";
+        let itemXml;
+        if (att.url && /^https?:\/\//i.test(att.url)) {
+          itemXml = makeRun("•  ") + renderHyperlink(att.name || "Attachment", att.url, { size: 18 }) + (sizeSuffix ? makeRun(sizeSuffix, { color: "4B5563", size: 18 }) : "");
+        } else {
+          itemXml = makeRun("•  ") + makeRun(`${att.name || "Attachment"}${sizeSuffix}`, { color: "4B5563", size: 18 });
+        }
+        parts.push(p(itemXml, "", '<w:ind w:left="360" w:hanging="200"/><w:spacing w:before="0" w:after="30"/>'));
+      }
+      return parts;
     }
 
-    // Ticket summary & metadata
-    const summaryLines = [
+    const bodyParts = [];
+
+    // Title + Source link
+    bodyParts.push(p(makeRun(`${doc.displayKey} — ${doc.title}`), "Heading1"));
+    if (doc.sourceUrl) {
+      bodyParts.push(p(renderHyperlink(doc.sourceLinkLabel || "Open in Zoho", doc.sourceUrl), "MetaLine"));
+    }
+
+    // Summary & metadata lines
+    const summaryPairs = [
       ["Exported", doc.exportedAt || new Date().toISOString()],
-      ["Conversations", String(records.length)],
-      ["Order", "Newest first; oldest last"],
-      ["Timestamps", `${doc.timeZone} (matching Zoho Desk display)`],
+      [doc.sectionTitle || "Items", String(records.length)],
+      ["Order", doc.itemOrderNote || "Oldest first; newest last."],
+      ["Timestamps", doc.timeZone],
       ["Inline images", includeImages ? "Included" : "Not included"],
-      ["Contact", doc.meta?.contact],
-      ["Owner", doc.meta?.owner],
-      ["Status", doc.meta?.status],
-      ["Department", doc.meta?.department],
-      ["Due date", doc.meta?.dueDate],
-      ["Created", doc.meta?.created]
+      ...(doc.metaFields || []).map((f) => [f.label, f.value])
     ];
-    for (const [label, value] of summaryLines) {
+    for (const [label, value] of summaryPairs) {
       if (!value) continue;
       bodyParts.push(p(makeRun(`${label}: `, { bold: true, color: "374151" }) + makeRun(String(value), { color: "4B5563" }), "MetaLine"));
     }
 
-    // Conversations heading
-    bodyParts.push(p(makeRun("Conversations"), "Heading2"));
+    // Optional Description section (Zoho Projects task description)
+    if (doc.description && (doc.description.body || doc.description.attachments?.length)) {
+      bodyParts.push(p(makeRun("Description"), "Heading2"));
+      if (doc.description.body) {
+        bodyParts.push(renderMarkdownBody(doc.description.body, ""));
+      }
+      if (doc.description.attachments?.length) {
+        bodyParts.push(...renderAttachmentsDocx(doc.description.attachments));
+      }
+    }
 
+    // Main section (Conversations / Comments)
+    bodyParts.push(p(makeRun(doc.sectionTitle || "Items"), "Heading2"));
+
+    const idLabel = doc.idFieldLabel || "ID";
     for (let idx = 0; idx < records.length; idx++) {
       const rec = records[idx];
       bodyParts.push(p(makeRun(`${idx + 1}. ${rec.author} — ${rec.timestamp}`), "Heading3"));
 
       const metaPairs = [
         ["Type", rec.typeLabel],
-        ["Conversation ID", rec.id],
-        ["Edited", rec.edited ? "Yes (current comment version exported)" : ""],
-        ["From", rec.from],
-        ["To", rec.to],
-        ["Cc", rec.cc],
-        ["Bcc", rec.bcc]
+        [idLabel, rec.id],
+        ["Edited", rec.edited ? "Yes (current version exported)" : ""],
+        ...(rec.headers || []).map((h) => [h.label, h.value])
       ];
       for (const [label, value] of metaPairs) {
         if (!value) continue;
         bodyParts.push(p(makeRun(`${label}: `, { bold: true, color: "374151" }) + makeRun(String(value), { color: "4B5563" }), "MetaLine"));
       }
 
-      bodyParts.push(renderMarkdownBody(rec.body));
+      bodyParts.push(renderMarkdownBody(rec.body, doc.emptyBodyText));
 
       if (rec.attachments && rec.attachments.length) {
-        bodyParts.push(p(makeRun("Attachments", { bold: true, color: "374151", size: 19 }), "", '<w:spacing w:before="80" w:after="40"/>'));
-        for (const att of rec.attachments) {
-          const text = `${att.name}${att.size ? ` (${att.size})` : ""}`;
-          bodyParts.push(p(makeRun("•  ") + makeRun(text, { color: "4B5563", size: 18 }), "", '<w:ind w:left="360" w:hanging="200"/><w:spacing w:before="0" w:after="30"/>'));
-        }
+        bodyParts.push(...renderAttachmentsDocx(rec.attachments));
       }
 
       bodyParts.push(p("", "", '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="E5E7EB"/></w:pBdr><w:spacing w:before="60" w:after="120"/>'));
@@ -487,7 +492,6 @@
   <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
 </Types>`;
 
-    // Embed compact incremental cache JSON (without duplicating raw image bytes—those are already in word/media/*)
     const imageMetaIndex = {};
     for (const [filename, media] of mediaEntries.entries()) {
       imageMetaIndex[filename] = {
@@ -498,9 +502,11 @@
         height: media.height
       };
     }
+
     const cachePayload = {
-      version: 2,
-      ticketNumber: String(doc.ticketNumber),
+      version: doc.cacheVersion || 2,
+      source: doc.source || "desk",
+      entityKey: String(doc.entityKey),
       includeImages,
       exportedAt: doc.exportedAt || new Date().toISOString(),
       imageMetaIndex,
@@ -508,14 +514,11 @@
         id: r.id,
         author: r.author,
         timestamp: r.timestamp,
+        updatedAt: r.updatedAt || "",
         sortTime: r.sortTime,
-        isComment: r.isComment,
         typeLabel: r.typeLabel,
         edited: r.edited,
-        from: r.from,
-        to: r.to,
-        cc: r.cc,
-        bcc: r.bcc,
+        headers: r.headers || [],
         body: r.body,
         attachments: r.attachments || [],
         images: (r.images || []).map((im) => ({ filename: im.filename, alt: im.alt || "" }))
@@ -526,7 +529,7 @@
       { name: "[Content_Types].xml", data: contentTypesXml },
       { name: "_rels/.rels", data: rootRelsXml },
       { name: "word/document.xml", data: documentXml },
-      { name: "word/styles.xml", data: buildStylesXml() },
+      { name: "word/styles.xml", data: buildStylesXml(accentColor) },
       { name: "word/_rels/document.xml.rels", data: docRelsXml },
       { name: CACHE_ENTRY_PATH, data: JSON.stringify(cachePayload) }
     ];
@@ -535,24 +538,21 @@
       zipEntries.push({ name: media.mediaPath, data: media.bytes, store: true });
     }
 
-    return ZDE.zip.createZip(zipEntries);
+    return ZE.zip.createZip(zipEntries);
   }
 
-  /**
-   * Read incremental export cache + embedded media bytes from an existing .docx generated by this extension.
-   */
   async function readDocxCache(arrayBuffer) {
     const empty = { meta: null, recordsById: new Map(), imagesByFilename: new Map() };
     if (!arrayBuffer || arrayBuffer.byteLength < 22) return empty;
 
     let files;
     try {
-      files = await ZDE.zip.readZip(arrayBuffer);
+      files = await ZE.zip.readZip(arrayBuffer);
     } catch {
       return empty;
     }
 
-    const cacheBytes = files.get(CACHE_ENTRY_PATH);
+    const cacheBytes = files.get(CACHE_ENTRY_PATH) || files.get(LEGACY_CACHE_ENTRY_PATH);
     if (!cacheBytes) return empty;
 
     let payload;
@@ -565,8 +565,19 @@
     const recordsById = new Map();
     for (const rec of payload.records || []) {
       if (!rec?.id) continue;
+      // Normalize legacy Desk cache fields (from/to/cc/bcc) into headers[]
+      let headers = Array.isArray(rec.headers) ? rec.headers : [];
+      if (!headers.length && (rec.from || rec.to || rec.cc || rec.bcc)) {
+        headers = [
+          ["From", rec.from],
+          ["To", rec.to],
+          ["Cc", rec.cc],
+          ["Bcc", rec.bcc]
+        ].filter(([, v]) => Boolean(v)).map(([label, value]) => ({ label, value }));
+      }
       recordsById.set(String(rec.id), {
         ...rec,
+        headers,
         hasUnresolvedImagePlaceholder: /\[(?:Inline image\]|Image:\s*[^\]]*\])/.test(rec.body || ""),
         fromCache: true
       });
@@ -591,7 +602,8 @@
     return {
       meta: {
         version: payload.version || 1,
-        ticketNumber: payload.ticketNumber || null,
+        source: payload.source || "desk",
+        entityKey: payload.entityKey || payload.ticketNumber || null,
         includeImages: Boolean(payload.includeImages),
         exportedAt: payload.exportedAt || null
       },
@@ -600,7 +612,7 @@
     };
   }
 
-  ZDE.docx = {
+  ZE.docx = {
     buildDocx,
     readDocxCache
   };

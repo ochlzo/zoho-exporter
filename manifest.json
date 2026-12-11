@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Zoho Desk Ticket Exporter",
-  "version": "1.0.0",
-  "description": "Fast API-based exporter for Zoho Desk tickets to Markdown (.md) and Word (.docx) with image support and incremental updates.",
+  "name": "Zoho Exporter (Desk & Projects)",
+  "version": "2.0.0",
+  "description": "Fast API-based exporter for Zoho Desk tickets and Zoho Projects tasks to Markdown (.md) and Word (.docx) with inline images and automatic incremental updates.",
   "permissions": [
     "activeTab",
     "scripting"
@@ -15,11 +15,18 @@
     "https://desk.zoho.jp/*",
     "https://desk.zoho.sa/*",
     "https://desk.zoho.ca/*",
+    "https://projects.zoho.com/*",
+    "https://projects.zoho.eu/*",
+    "https://projects.zoho.in/*",
+    "https://projects.zoho.com.au/*",
+    "https://projects.zoho.jp/*",
+    "https://projects.zoho.sa/*",
+    "https://projects.zoho.ca/*",
     "https://*/*",
     "http://*/*"
   ],
   "action": {
-    "default_title": "Export Zoho Desk Ticket",
+    "default_title": "Export Zoho Desk Ticket or Zoho Projects Task",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",
@@ -43,18 +50,30 @@
         "https://desk.zoho.com.au/agent/*",
         "https://desk.zoho.jp/agent/*",
         "https://desk.zoho.sa/agent/*",
-        "https://desk.zoho.ca/agent/*"
+        "https://desk.zoho.ca/agent/*",
+        "https://projects.zoho.com/portal/*",
+        "https://projects.zoho.eu/portal/*",
+        "https://projects.zoho.in/portal/*",
+        "https://projects.zoho.com.au/portal/*",
+        "https://projects.zoho.jp/portal/*",
+        "https://projects.zoho.sa/portal/*",
+        "https://projects.zoho.ca/portal/*"
       ],
       "css": [
-        "src/modal.css"
+        "src/ui/modal.css"
       ],
       "js": [
-        "src/zip.js",
-        "src/zoho-api.js",
-        "src/markdown.js",
-        "src/docx.js",
-        "src/fs-storage.js",
-        "src/modal.js",
+        "src/core/zip.js",
+        "src/core/http.js",
+        "src/core/html-to-md.js",
+        "src/core/images.js",
+        "src/adapters/registry.js",
+        "src/adapters/desk.js",
+        "src/adapters/projects.js",
+        "src/writers/markdown.js",
+        "src/writers/docx.js",
+        "src/storage/fs-storage.js",
+        "src/ui/modal.js",
         "src/content.js"
       ],
       "run_at": "document_idle"
@@ -65,7 +84,7 @@
       "suggested_key": {
         "default": "Alt+Shift+E"
       },
-      "description": "Open Zoho Desk Ticket Exporter modal"
+      "description": "Open Zoho Exporter modal"
     }
   }
 }
