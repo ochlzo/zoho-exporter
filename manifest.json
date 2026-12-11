@@ -1,0 +1,71 @@
+{
+  "manifest_version": 3,
+  "name": "Zoho Desk Ticket Exporter",
+  "version": "1.0.0",
+  "description": "Fast API-based exporter for Zoho Desk tickets to Markdown (.md) and Word (.docx) with image support and incremental updates.",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://desk.zoho.com/*",
+    "https://desk.zoho.eu/*",
+    "https://desk.zoho.in/*",
+    "https://desk.zoho.com.au/*",
+    "https://desk.zoho.jp/*",
+    "https://desk.zoho.sa/*",
+    "https://desk.zoho.ca/*",
+    "https://*/*",
+    "http://*/*"
+  ],
+  "action": {
+    "default_title": "Export Zoho Desk Ticket",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://desk.zoho.com/agent/*",
+        "https://desk.zoho.eu/agent/*",
+        "https://desk.zoho.in/agent/*",
+        "https://desk.zoho.com.au/agent/*",
+        "https://desk.zoho.jp/agent/*",
+        "https://desk.zoho.sa/agent/*",
+        "https://desk.zoho.ca/agent/*"
+      ],
+      "css": [
+        "src/modal.css"
+      ],
+      "js": [
+        "src/zip.js",
+        "src/zoho-api.js",
+        "src/markdown.js",
+        "src/docx.js",
+        "src/fs-storage.js",
+        "src/modal.js",
+        "src/content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+E"
+      },
+      "description": "Open Zoho Desk Ticket Exporter modal"
+    }
+  }
+}
