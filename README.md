@@ -23,7 +23,7 @@ No build step or `npm install` is required—this extension runs as plain JavaSc
 ### 1. Clone the repository
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/ochlzo/zoho-desk-exporter.git
 cd zoho-desk-exporter
 ```
 
